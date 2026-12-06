@@ -3,16 +3,17 @@
 //! Three forms are accepted, tried in this order after trimming surrounding
 //! whitespace:
 //!
-//! 1. Prefixed hex, `<algo>:<hex>` (for example `sha256:ba78…`). The
-//!    algorithm name is case-insensitive.
+//! 1. Prefixed hex, `<algo>:<hex>` (for example `sha256:ba78…` or
+//!    `SHA256: ba78…`). The algorithm name is case-insensitive, and
+//!    whitespace around the colon is ignored.
 //! 2. Subresource Integrity, `sha256-<base64>`, `sha384-<base64>` or
-//!    `sha512-<base64>`, with or without padding. The algorithm name is
-//!    case-insensitive.
+//!    `sha512-<base64>`. The base64 must be either correctly padded or not
+//!    padded at all. The algorithm name is case-insensitive.
 //! 3. Bare hex. The algorithm is inferred from the number of digits unless
 //!    one is forced.
 
 use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD_PAD_INDIFFERENT;
+use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD};
 
 use crate::algo::{Algorithm, UnknownAlgorithm};
 use crate::digest::to_hex;
@@ -42,6 +43,7 @@ impl ExpectedDigest {
         }
 
         let (algo, bytes) = if let Some((name, hex)) = s.split_once(':') {
+            let (name, hex) = (name.trim_end(), hex.trim_start());
             let algo: Algorithm = name.parse()?;
             check_conflict(forced, algo)?;
             (algo, decode_hex_for(algo, hex)?)
@@ -161,7 +163,13 @@ fn split_sri(s: &str) -> Option<(Algorithm, &str)> {
 }
 
 fn decode_sri(algo: Algorithm, b64: &str) -> Result<Vec<u8>, ParseError> {
-    let bytes = STANDARD_PAD_INDIFFERENT
+    // Padding is optional, but if present it must be exactly right.
+    let engine = if b64.ends_with('=') {
+        &STANDARD
+    } else {
+        &STANDARD_NO_PAD
+    };
+    let bytes = engine
         .decode(b64)
         .map_err(|_| ParseError::InvalidBase64 { algo })?;
     if bytes.len() != algo.digest_len() {
@@ -362,8 +370,20 @@ mod tests {
     }
 
     #[test]
+    fn prefix_allows_whitespace_around_colon() {
+        for s in [
+            format!("SHA256: {ABC_SHA256}"),
+            format!("sha256 :{ABC_SHA256}"),
+            format!("sha256 \t:  {ABC_SHA256}"),
+        ] {
+            assert_eq!(parse_ok(&s, None), (Sha256, ABC_SHA256.to_owned()), "{s:?}");
+        }
+    }
+
+    #[test]
     fn prefixed_hex_rejects_non_hex_digits() {
-        let s = format!("sha256: {ABC_SHA256}");
+        // Whitespace is only ignored around the colon, not inside the digest.
+        let s = format!("sha256:{} {}", &ABC_SHA256[..32], &ABC_SHA256[32..]);
         assert_eq!(
             parse(&s).unwrap_err(),
             ParseError::InvalidHexDigit {
@@ -415,6 +435,20 @@ mod tests {
         assert_eq!(parse_ok(s, None), (Sha256, ABC_SHA256.to_owned()));
         let s = ABC_SRI_SHA512.trim_end_matches('=');
         assert_eq!(parse_ok(s, None), (Sha512, ABC_SHA512.to_owned()));
+    }
+
+    #[test]
+    fn sri_rejects_incorrect_padding() {
+        // SHA-512 needs two padding characters; SHA-256 needs one.
+        let one_pad = ABC_SRI_SHA512.strip_suffix('=').unwrap();
+        let extra_pad = format!("{ABC_SRI_SHA256}=");
+        let inner_pad = ABC_SRI_SHA256.replacen('B', "=", 1);
+        for s in [one_pad, &extra_pad, &inner_pad] {
+            assert!(
+                matches!(parse(s).unwrap_err(), ParseError::InvalidBase64 { .. }),
+                "{s:?}"
+            );
+        }
     }
 
     #[test]
