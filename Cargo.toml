@@ -10,6 +10,7 @@ keywords = ["checksum", "hash", "sha256", "verify", "cli"]
 categories = ["command-line-utilities", "cryptography"]
 
 [dependencies]
+base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 md-5 = "0.11.0"
 sha1 = "0.11.0"
 sha2 = "0.11.3"

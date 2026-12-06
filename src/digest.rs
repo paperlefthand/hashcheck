@@ -102,6 +102,16 @@ mod tests {
         );
     }
 
+    #[test]
+    fn every_algorithm_matches_its_parsed_vector() {
+        use crate::expected::ExpectedDigest;
+        for (algo, hex) in ABC {
+            let expected = ExpectedDigest::parse(&format!("{algo}:{hex}"), None).unwrap();
+            let actual = compute(algo, &b"abc"[..]).unwrap();
+            assert!(expected.matches(&actual), "{algo}");
+        }
+    }
+
     /// A reader that returns data in small chunks and injects `Interrupted`.
     struct Choppy<'a> {
         data: &'a [u8],
