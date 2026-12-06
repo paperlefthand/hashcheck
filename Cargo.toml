@@ -10,4 +10,7 @@ keywords = ["checksum", "hash", "sha256", "verify", "cli"]
 categories = ["command-line-utilities", "cryptography"]
 
 [dependencies]
+md-5 = "0.11.0"
+sha1 = "0.11.0"
+sha2 = "0.11.3"
 thiserror = "2.0.21"
