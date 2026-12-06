@@ -1,7 +1,8 @@
 //! Parsing of expected hash values given on the command line.
 //!
 //! Three forms are accepted, tried in this order after trimming surrounding
-//! whitespace:
+//! whitespace and invisible characters (BOM, zero-width spaces and joiners,
+//! word joiner) that often come along when copying from a web page:
 //!
 //! 1. Prefixed hex, `<algo>:<hex>` (for example `sha256:ba78…` or
 //!    `SHA256: ba78…`). The algorithm name is case-insensitive, and
@@ -21,6 +22,10 @@ use crate::digest::to_hex;
 /// Algorithms allowed in the SRI form (the set defined by W3C SRI).
 const SRI_ALGORITHMS: [Algorithm; 3] = [Algorithm::Sha256, Algorithm::Sha384, Algorithm::Sha512];
 
+/// Invisible characters trimmed from both ends, in addition to whitespace:
+/// BOM, zero width space / non-joiner / joiner, and word joiner.
+const INVISIBLE: [char; 5] = ['\u{FEFF}', '\u{200B}', '\u{200C}', '\u{200D}', '\u{2060}'];
+
 /// An expected digest: the algorithm and the raw digest bytes.
 ///
 /// The length of `bytes` always equals `algo.digest_len()`.
@@ -37,7 +42,7 @@ impl ExpectedDigest {
     /// selects the algorithm (the length must match); for the prefixed and
     /// SRI forms it must agree with the algorithm named in the hash.
     pub fn parse(input: &str, forced: Option<Algorithm>) -> Result<Self, ParseError> {
-        let s = input.trim();
+        let s = input.trim_matches(|c: char| c.is_whitespace() || INVISIBLE.contains(&c));
         if s.is_empty() {
             return Err(ParseError::Empty);
         }
@@ -280,6 +285,35 @@ mod tests {
         ] {
             assert_eq!(parse_ok(&s, None).0, Sha256, "{s:?}");
         }
+    }
+
+    #[test]
+    fn surrounding_invisible_characters_are_trimmed() {
+        for c in INVISIBLE {
+            for s in [
+                format!("{c}{ABC_SHA256}"),
+                format!("{ABC_SHA256}{c}"),
+                format!(" {c}\t{ABC_SHA256}\n{c} "),
+                format!("{c}{ABC_SRI_SHA256}{c}"),
+            ] {
+                assert_eq!(parse_ok(&s, None), (Sha256, ABC_SHA256.to_owned()), "{s:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn invisible_characters_inside_are_rejected() {
+        let s = format!("{}\u{200B}{}", &ABC_SHA256[..32], &ABC_SHA256[32..]);
+        assert_eq!(parse(&s).unwrap_err(), ParseError::NotAHash);
+        let s = format!("sha256:\u{200B}{ABC_SHA256}");
+        assert_eq!(
+            parse(&s).unwrap_err(),
+            ParseError::InvalidHexDigit {
+                algo: Sha256,
+                found: '\u{200B}'
+            }
+        );
+        assert_eq!(parse("\u{FEFF}\u{200B}").unwrap_err(), ParseError::Empty);
     }
 
     #[test]
