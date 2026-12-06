@@ -1,0 +1,12 @@
+[package]
+name = "checkhash"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Verify a file against a hash copied from a web page: checkhash <FILE> <HASH>"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/paperlefthand/checkhash"
+keywords = ["checksum", "hash", "sha256", "verify", "cli"]
+categories = ["command-line-utilities", "cryptography"]
+
+[dependencies]
