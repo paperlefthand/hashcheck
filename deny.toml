@@ -10,6 +10,8 @@ ignore = []
 allow = [
     "Apache-2.0",
     "MIT",
+    # unicode-ident (via proc-macro2, used by derive macros)
+    "Unicode-3.0",
 ]
 confidence-threshold = 0.9
 
