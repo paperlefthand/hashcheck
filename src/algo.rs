@@ -121,7 +121,7 @@ impl fmt::Display for Algorithm {
 
 /// Error returned when parsing an unknown algorithm name.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("unknown algorithm `{name}` (supported: {})", supported_names())]
+#[error("unknown algorithm {name:?} (supported: {})", supported_names())]
 pub struct UnknownAlgorithm {
     /// The name that was not recognized.
     pub name: String,
@@ -216,7 +216,13 @@ mod tests {
         let err = "sha3".parse::<Algorithm>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "unknown algorithm `sha3` (supported: md5, sha1, sha224, sha256, sha384, sha512, sha512-224, sha512-256)"
+            "unknown algorithm \"sha3\" (supported: md5, sha1, sha224, sha256, sha384, sha512, sha512-224, sha512-256)"
+        );
+        // Control characters copied along with the name are escaped.
+        let err = "sha\u{1b}[31m".parse::<Algorithm>().unwrap_err();
+        assert!(
+            err.to_string()
+                .starts_with("unknown algorithm \"sha\\u{1b}[31m\"")
         );
     }
 

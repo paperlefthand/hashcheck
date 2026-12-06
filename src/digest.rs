@@ -10,7 +10,7 @@ use crate::algo::Algorithm;
 const BUF_SIZE: usize = 64 * 1024;
 
 /// Hashes everything `reader` yields with the hash function `D`.
-pub fn hash_reader<D: Digest>(mut reader: impl Read) -> io::Result<Vec<u8>> {
+pub(crate) fn hash_reader<D: Digest>(mut reader: impl Read) -> io::Result<Vec<u8>> {
     let mut hasher = D::new();
     let mut buf = vec![0u8; BUF_SIZE];
     loop {

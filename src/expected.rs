@@ -44,6 +44,11 @@ impl ExpectedDigest {
 
         let (algo, bytes) = if let Some((name, hex)) = s.split_once(':') {
             let (name, hex) = (name.trim_end(), hex.trim_start());
+            // An empty or hex-only "name" is not an algorithm prefix but
+            // something like a colon-separated fingerprint (`ba:78:16:…`).
+            if is_hex(name) {
+                return Err(ParseError::NotAHash);
+            }
             let algo: Algorithm = name.parse()?;
             check_conflict(forced, algo)?;
             (algo, decode_hex_for(algo, hex)?)
@@ -136,7 +141,7 @@ pub enum ParseError {
     },
 
     /// `--algo` disagrees with the algorithm named in the hash.
-    #[error("--algo {forced} conflicts with the {found} hash")]
+    #[error("algorithm {forced} was requested, but the hash is {found}")]
     AlgorithmConflict { forced: Algorithm, found: Algorithm },
 }
 
@@ -415,6 +420,23 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn colon_without_algorithm_name_is_not_a_hash() {
+        let fingerprint = ABC_SHA256
+            .as_bytes()
+            .chunks(2)
+            .map(|pair| std::str::from_utf8(pair).unwrap())
+            .collect::<Vec<_>>()
+            .join(":");
+        for s in [
+            fingerprint.as_str(),
+            &format!(":{ABC_SHA256}"),
+            "C:\\file.iso",
+        ] {
+            assert_eq!(parse(s).unwrap_err(), ParseError::NotAHash, "{s:?}");
+        }
+    }
+
     // --- SRI ---
 
     #[test]
@@ -564,7 +586,7 @@ mod tests {
         );
         assert_eq!(
             err.to_string(),
-            "--algo sha512-256 conflicts with the sha256 hash"
+            "algorithm sha512-256 was requested, but the hash is sha256"
         );
     }
 
