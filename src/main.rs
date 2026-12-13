@@ -24,26 +24,56 @@ const EXIT_MISMATCH: u8 = 1;
 /// Exit code: an argument error, or an I/O error on any file.
 const EXIT_ERROR: u8 = 2;
 
-/// Verify files against expected hashes copied from a web page.
+const AFTER_LONG_HELP: &str = "\
+HASH formats:
+  Bare hex       ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+                 The algorithm is detected from the number of digits:
+                 32 md5, 40 sha1, 56 sha224, 64 sha256, 96 sha384, 128 sha512.
+  <ALGO>:<hex>   sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+  SRI            sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
+                 (sha256, sha384 and sha512, as in HTML integrity attributes)
+  Case and surrounding whitespace are ignored.
+
+Examples:
+  checkhash ubuntu.iso 8a5b...c2d1
+  checkhash -q a.tar.gz sha256:1f2e...9a0b b.tar.gz sha512-q3Jk...Zw==
+  curl -sSL https://example.com/tool.tar.gz | checkhash - 8a5b...c2d1
+  checkhash -a sha512-256 data.bin 5304...af23
+
+Exit status:
+  0  every file matched
+  1  at least one file did not match
+  2  invalid arguments, or a file could not be read";
+
+/// Verify files against hashes copied from a web page.
+///
+/// Checks each FILE against the HASH that follows it. HASH can be bare hex,
+/// <ALGO>:<hex>, or an SRI value such as sha256-<base64>, so a hash copied
+/// from a download page can be pasted as is.
 #[derive(Parser)]
 #[command(
     version,
-    override_usage = "checkhash [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]"
+    override_usage = "checkhash [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]",
+    after_long_help = AFTER_LONG_HELP
 )]
 struct Cli {
-    /// Hash algorithm for bare hex hashes [default: detected from the length]
+    /// Algorithm for bare hex hashes [default: detected from the length]
+    ///
+    /// Needed only for sha512-224 and sha512-256, whose lengths match sha224
+    /// and sha256. With <ALGO>:<hex> or SRI hashes, it must name the same
+    /// algorithm as the hash.
     #[arg(short, long, value_name = "ALGO", ignore_case = true, value_parser = algo_parser())]
     algo: Option<Algorithm>,
 
-    /// Do not print OK lines (mismatches, warnings and errors are still printed)
+    /// Print only mismatches, warnings and errors
     #[arg(short, long)]
     quiet: bool,
 
-    /// Do not warn about MD5 and SHA-1
+    /// Do not warn that MD5 and SHA-1 are not collision-resistant
     #[arg(long)]
     no_warn: bool,
 
-    /// Pairs of a file to check (`-` for standard input) and its expected hash
+    /// A file to check (`-` for standard input), then its expected hash; repeat for more files
     #[arg(value_name = "FILE HASH", required = true, num_args = 1..)]
     args: Vec<OsString>,
 }
