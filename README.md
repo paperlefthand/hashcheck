@@ -63,12 +63,21 @@ alias hc=hashcheck
 
 ### Verifying the release
 
-Each archive comes with a `.sha256` file, and every release artifact has a
+Each archive comes with a `.sha256` file and a
 [GitHub artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations).
 To check that an archive was built by this repository's release workflow:
 
 ```sh
 gh attestation verify hashcheck-x86_64-unknown-linux-gnu.tar.xz --repo paperlefthand/hashcheck
+```
+
+The installer scripts do not have a build attestation. Releases are
+[immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases),
+so you can check that a downloaded script is the one published in the latest
+release:
+
+```sh
+gh release verify-asset hashcheck-installer.sh --repo paperlefthand/hashcheck
 ```
 
 ## Usage
