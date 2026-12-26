@@ -50,10 +50,16 @@ alias hc=hashcheck
 
 ### リリースの検証
 
-各アーカイブには `.sha256` ファイルが付いています。また、すべてのリリース成果物に [GitHub の artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) が付いています。アーカイブがこのリポジトリのリリース用ワークフローでビルドされたことは、次のコマンドで確かめられます。
+各アーカイブには、`.sha256` ファイルと [GitHub の artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) が付いています。アーカイブがこのリポジトリのリリース用ワークフローでビルドされたことは、次のコマンドで確かめられます。
 
 ```sh
 gh attestation verify hashcheck-x86_64-unknown-linux-gnu.tar.xz --repo paperlefthand/hashcheck
+```
+
+インストーラースクリプトには、ビルドの attestation は付いていません。リリースは[公開後に変更できない設定](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)なので、ダウンロードしたスクリプトが最新リリースで公開されたものと同じことは、次のコマンドで確かめられます。
+
+```sh
+gh release verify-asset hashcheck-installer.sh --repo paperlefthand/hashcheck
 ```
 
 ## 使い方

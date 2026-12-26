@@ -27,6 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exit status 0 when every file matches, 1 on a mismatch, and 2 on invalid
   arguments or a file that cannot be read.
 - Prebuilt binaries for Linux, macOS and Windows on GitHub Releases, with
-  shell and PowerShell installers and artifact attestations.
+  shell and PowerShell installers. The archives have artifact attestations.
 
 [Unreleased]: https://github.com/paperlefthand/hashcheck/commits/main
