@@ -133,6 +133,12 @@ Bare hex is matched to an algorithm by its number of digits:
 | 96 | SHA-384 |
 | 128 | SHA-512 |
 
+Hashes of unsupported algorithms can have these lengths too. A SHA3-256 hash,
+for example, also has 64 digits, as does a BLAKE3 hash of the default length.
+hashcheck cannot tell such a bare hash from SHA-256, so it reports `FAILED`
+even for an intact file. If a file fails unexpectedly, check which algorithm
+the page names.
+
 SHA-512/224 and SHA-512/256 have the same lengths as SHA-224 and SHA-256, so
 they are used only when you ask for them, with `-a` or a prefix:
 

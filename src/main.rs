@@ -29,6 +29,8 @@ HASH formats:
   Bare hex       ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
                  The algorithm is detected from the number of digits:
                  32 md5, 40 sha1, 56 sha224, 64 sha256, 96 sha384, 128 sha512.
+                 A hash of another algorithm with the same length, such as
+                 SHA3-256, is taken for one of these and reported as FAILED.
   <ALGO>:<hex>   sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
                  (or with the name as web pages write it, such as \"SHA-256: \")
   SRI            sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
