@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `-q`/`--quiet` prints only mismatches, warnings and errors.
 - A warning for MD5 and SHA-1, which `--no-warn` turns off.
 - A hint when FILE and HASH look swapped.
+- Control characters in file names are escaped in the output.
 - Exit status 0 when every file matches, 1 on a mismatch, and 2 on invalid
   arguments or a file that cannot be read.
 - Prebuilt binaries for Linux, macOS and Windows on GitHub Releases, with

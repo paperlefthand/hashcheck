@@ -530,6 +530,41 @@ fn non_utf8_path_is_displayed_lossily() {
         .stdout("OK      caf\u{FFFD}.txt (sha256)\n");
 }
 
+/// A file name must not be able to fake an `OK` line or color the output.
+#[cfg(unix)]
+#[test]
+fn control_characters_in_paths_are_escaped() {
+    let dir = fixture();
+    let name = "a\n\u{1b}[32mOK\u{1b}[0m      b.iso";
+    let shown = r"a\n\u{1b}[32mOK\u{1b}[0m      b.iso";
+    fs::write(dir.path().join(name), "abc").unwrap();
+    hashcheck(dir.path())
+        .args([name, ABC_SHA256, name, EMPTY_SHA256])
+        .assert()
+        .code(1)
+        .stdout(format!(
+            "OK      {shown} (sha256)\n\
+             FAILED  {shown} (sha256)\n  expected: {EMPTY_SHA256}\n  actual:   {ABC_SHA256}\n"
+        ));
+    hashcheck(dir.path())
+        .args(["no\nfile", ABC_SHA256])
+        .assert()
+        .code(2)
+        .stderr(contains(r"error: no\nfile: "));
+    hashcheck(dir.path())
+        .args([name, "zz"])
+        .assert()
+        .code(2)
+        .stderr(contains(format!("error: {shown}: invalid hash")));
+    hashcheck(dir.path())
+        .args([ABC_SHA256, name])
+        .assert()
+        .code(2)
+        .stderr(contains(format!(
+            r"did you mean: hashcheck $'a\012\033[32mOK\033[0m      b.iso' {ABC_SHA256}?"
+        )));
+}
+
 // --- cross-check with coreutils ---
 
 /// Compares against coreutils `*sum` on pseudo-random files of sizes around

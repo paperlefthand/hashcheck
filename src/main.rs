@@ -127,8 +127,10 @@ struct Pair {
 }
 
 impl Pair {
+    /// The path as shown to the user. Control characters are escaped so that
+    /// a file name cannot add lines or terminal sequences to the output.
     fn display_path(&self) -> String {
-        self.file.to_string_lossy().into_owned()
+        escape_control(&self.file.to_string_lossy())
     }
 
     fn is_stdin(&self) -> bool {
@@ -322,9 +324,41 @@ fn corrected_command(cli: &Cli, pairs: &[Pair]) -> String {
     words.join(" ")
 }
 
-/// Quotes an argument for a POSIX shell when it contains special characters.
+/// Replaces control characters with escapes such as `\n` and `\u{1b}`.
+fn escape_control(s: &str) -> String {
+    let mut escaped = String::with_capacity(s.len());
+    for c in s.chars() {
+        if c.is_control() {
+            escaped.extend(c.escape_default());
+        } else {
+            escaped.push(c);
+        }
+    }
+    escaped
+}
+
+/// Quotes an argument for a shell when it contains special characters:
+/// `'...'`, or `$'...'` with escapes if there are control characters.
 fn shell_quote(arg: &OsStr) -> String {
     let arg = arg.to_string_lossy();
+    if arg.contains(char::is_control) {
+        let mut quoted = String::from("$'");
+        for c in arg.chars() {
+            match c {
+                '\\' | '\'' => quoted.extend(['\\', c]),
+                c if c.is_control() => {
+                    for b in c.encode_utf8(&mut [0; 4]).bytes() {
+                        // Three octal digits, so a following digit is not
+                        // taken as part of the escape.
+                        quoted.push_str(&format!("\\{b:03o}"));
+                    }
+                }
+                c => quoted.push(c),
+            }
+        }
+        quoted.push('\'');
+        return quoted;
+    }
     let plain = !arg.is_empty()
         && arg
             .chars()
@@ -352,6 +386,19 @@ mod tests {
         assert_eq!(shell_quote(OsStr::new("my file")), "'my file'");
         assert_eq!(shell_quote(OsStr::new("it's")), r"'it'\''s'");
         assert_eq!(shell_quote(OsStr::new("")), "''");
+        assert_eq!(
+            shell_quote(OsStr::new("a\n1\u{1b}'\\\u{85}é")),
+            r"$'a\0121\033\'\\\302\205é'"
+        );
+    }
+
+    #[test]
+    fn control_characters_are_escaped() {
+        assert_eq!(
+            escape_control("a\nb\r\t\u{1b}[32m\u{85}\u{7f}"),
+            r"a\nb\r\t\u{1b}[32m\u{85}\u{7f}"
+        );
+        assert_eq!(escape_control(r"C:\new 日本語 é"), r"C:\new 日本語 é");
     }
 
     #[test]

@@ -206,7 +206,8 @@ error: arguments look reversed. did you mean: hashcheck abc.txt ba7816bf8f01cfea
 ### Output and exit status
 
 Results go to standard output; warnings and errors go to standard error.
-Colors are used only on a terminal, and `NO_COLOR` turns them off.
+Colors are used only on a terminal, and `NO_COLOR` turns them off. Control
+characters in file names, such as newlines, are shown as escapes (`\n`).
 
 | Exit status | Meaning |
 |---|---|
