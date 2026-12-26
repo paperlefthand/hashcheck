@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SHA-512/256.
 - Hashes as bare hex (algorithm detected from the length), `<algo>:<hex>`,
   or Subresource Integrity (`sha256-`, `sha384-` and `sha512-<base64>`).
+  Algorithm names can also be written as `SHA-256` or `SHA-512/256`.
   Case, surrounding whitespace and invisible characters are ignored.
 - `-a`/`--algo` to choose the algorithm for bare hex, needed for
   SHA-512/224 and SHA-512/256.

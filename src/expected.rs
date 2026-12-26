@@ -5,8 +5,9 @@
 //! word joiner) that often come along when copying from a web page:
 //!
 //! 1. Prefixed hex, `<algo>:<hex>` (for example `sha256:ba78…` or
-//!    `SHA256: ba78…`). The algorithm name is case-insensitive, and
-//!    whitespace around the colon is ignored.
+//!    `SHA-256: ba78…`). The algorithm name is anything
+//!    [`Algorithm::from_name`] accepts, and whitespace around the colon is
+//!    ignored.
 //! 2. Subresource Integrity, `sha256-<base64>`, `sha384-<base64>` or
 //!    `sha512-<base64>`. The base64 must be either correctly padded or not
 //!    padded at all. The algorithm name is case-insensitive.
@@ -364,8 +365,8 @@ mod tests {
     }
 
     #[test]
-    fn prefix_name_is_case_insensitive() {
-        for prefix in ["sha256", "SHA256", "Sha256"] {
+    fn prefix_name_ignores_case_and_hyphen() {
+        for prefix in ["sha256", "SHA256", "Sha256", "SHA-256", "sha-256"] {
             assert_eq!(parse_ok(&format!("{prefix}:{ABC_SHA256}"), None).0, Sha256);
         }
     }
@@ -374,7 +375,7 @@ mod tests {
     fn prefix_selects_sha512_truncated() {
         let h256 = "53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23";
         let h224 = "4634270f707b6a54daae7530460842e20e37ed265ceee9a43e8924aa";
-        for prefix in ["sha512-256", "SHA512-256", "sha512/256"] {
+        for prefix in ["sha512-256", "SHA512-256", "sha512/256", "SHA-512/256"] {
             assert_eq!(
                 parse_ok(&format!("{prefix}:{h256}"), None),
                 (Sha512_256, h256.to_owned())
@@ -448,10 +449,6 @@ mod tests {
                 name: "sha3-256".to_owned()
             })
         );
-        assert!(matches!(
-            parse(&format!("sha-256:{ABC_SHA256}")).unwrap_err(),
-            ParseError::UnknownAlgorithm(_)
-        ));
     }
 
     #[test]

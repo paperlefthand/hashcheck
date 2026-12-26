@@ -113,11 +113,14 @@ $ echo $?
 | SRI | `sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=` |
 
 ```console
-$ hashcheck abc.txt 'SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD'
+$ hashcheck abc.txt 'SHA-256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD'
 OK      abc.txt (sha256)
 $ hashcheck abc.txt sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
 OK      abc.txt (sha256)
 ```
+
+Algorithm names can be written as web pages usually do, such as `SHA-256` or
+`SHA-512/256`. Case is ignored.
 
 Bare hex is matched to an algorithm by its number of digits:
 

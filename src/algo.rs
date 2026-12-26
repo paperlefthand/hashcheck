@@ -101,15 +101,20 @@ impl Algorithm {
 
     /// Looks up an algorithm by name, ignoring ASCII case.
     ///
-    /// Accepts the canonical names and `sha512/224` / `sha512/256`.
+    /// Accepts the canonical names, `sha512/224` / `sha512/256`, and the
+    /// spellings with a hyphen after `sha` (`SHA-1`, `SHA-256`, `SHA-512/256`).
     pub fn from_name(name: &str) -> Option<Algorithm> {
         let lower = name.to_ascii_lowercase();
-        match lower.as_str() {
-            "sha512/224" => return Some(Algorithm::Sha512_224),
-            "sha512/256" => return Some(Algorithm::Sha512_256),
-            _ => {}
-        }
-        Self::ALL.into_iter().find(|algo| algo.name() == lower)
+        let name = match lower.strip_prefix("sha-") {
+            Some(rest) => format!("sha{rest}"),
+            None => lower,
+        };
+        let name = match name.as_str() {
+            "sha512/224" => "sha512-224",
+            "sha512/256" => "sha512-256",
+            name => name,
+        };
+        Self::ALL.into_iter().find(|algo| algo.name() == name)
     }
 }
 
@@ -201,12 +206,31 @@ mod tests {
     }
 
     #[test]
+    fn names_accept_a_hyphen_after_sha() {
+        for algo in Algorithm::ALL {
+            // The display names are the usual spellings: SHA-256, SHA-512/256.
+            assert_eq!(Algorithm::from_name(algo.display_name()), Some(algo));
+        }
+        assert_eq!(Algorithm::from_name("sha-1"), Some(Algorithm::Sha1));
+        assert_eq!(
+            Algorithm::from_name("Sha-512-256"),
+            Some(Algorithm::Sha512_256)
+        );
+    }
+
+    #[test]
     fn rejects_other_spellings() {
         for name in [
             "",
-            "sha-256",
+            "sha",
+            "sha-",
+            "sha--256",
+            "sha-sha256",
             "sha_256",
-            "sha-1",
+            "sha 256",
+            "md-5",
+            "sha-3",
+            "sha-3-256",
             "sha3-256",
             "blake3",
             "sha512-384",

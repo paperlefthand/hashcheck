@@ -95,6 +95,7 @@ fn accepted_hash_forms() {
         format!("sha256:{ABC_SHA256}"),
         format!("SHA256:{ABC_SHA256}"),
         format!("SHA256: {ABC_SHA256}"),
+        format!("SHA-256: {ABC_SHA256}"),
         format!("\u{FEFF}{ABC_SHA256}\u{200B}"),
         ABC_SRI_SHA256.to_owned(),
         ABC_SRI_SHA256.trim_end_matches('=').to_owned(),
@@ -211,9 +212,9 @@ fn sha512_256_is_used_only_when_requested() {
 }
 
 #[test]
-fn algo_value_ignores_case_and_accepts_slash() {
+fn algo_value_accepts_the_same_names_as_the_prefix() {
     let dir = fixture();
-    for algo in ["SHA512-256", "sha512/256", "Sha512/256"] {
+    for algo in ["SHA512-256", "sha512/256", "Sha512/256", "SHA-512/256"] {
         hashcheck(dir.path())
             .args(["-a", algo, "abc.txt", ABC_SHA512_256])
             .assert()
@@ -229,7 +230,9 @@ fn unknown_algo_value_exits_2() {
         .assert()
         .code(2)
         .stdout("")
-        .stderr(contains("invalid value 'sha3'"));
+        .stderr(contains("invalid value 'sha3'").and(contains(
+            "[possible values: md5, sha1, sha224, sha256, sha384, sha512, sha512-224, sha512-256]",
+        )));
 }
 
 // --- multiple pairs ---

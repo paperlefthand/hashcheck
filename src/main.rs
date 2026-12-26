@@ -30,6 +30,7 @@ HASH formats:
                  The algorithm is detected from the number of digits:
                  32 md5, 40 sha1, 56 sha224, 64 sha256, 96 sha384, 128 sha512.
   <ALGO>:<hex>   sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+                 (or with the name as web pages write it, such as \"SHA-256: \")
   SRI            sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
                  (sha256, sha384 and sha512, as in HTML integrity attributes)
   Case and surrounding whitespace are ignored.
@@ -62,7 +63,7 @@ struct Cli {
     /// Needed only for sha512-224 and sha512-256, whose lengths match sha224
     /// and sha256. With <ALGO>:<hex> or SRI hashes, it must name the same
     /// algorithm as the hash.
-    #[arg(short, long, value_name = "ALGO", ignore_case = true, value_parser = algo_parser())]
+    #[arg(short, long, value_name = "ALGO", value_parser = AlgoParser)]
     algo: Option<Algorithm>,
 
     /// Print only mismatches, warnings and errors
@@ -78,19 +79,43 @@ struct Cli {
     args: Vec<OsString>,
 }
 
-/// Accepts the canonical algorithm names, ignoring case, plus hidden
-/// `sha512/224` and `sha512/256` aliases.
-fn algo_parser() -> impl TypedValueParser<Value = Algorithm> {
-    let values = Algorithm::ALL.map(|algo| {
-        let value = PossibleValue::new(algo.name());
-        match algo {
-            Algorithm::Sha512_224 => value.alias("sha512/224"),
-            Algorithm::Sha512_256 => value.alias("sha512/256"),
-            _ => value,
+/// Parses `--algo` with [`Algorithm::from_name`], so that it accepts the same
+/// names as the `<algo>:<hex>` form. Only the canonical names are listed in
+/// the help and in errors.
+#[derive(Clone)]
+struct AlgoParser;
+
+impl AlgoParser {
+    fn canonical_names() -> PossibleValuesParser {
+        PossibleValuesParser::new(Algorithm::ALL.map(Algorithm::name))
+    }
+}
+
+impl TypedValueParser for AlgoParser {
+    type Value = Algorithm;
+
+    fn parse_ref(
+        &self,
+        cmd: &clap::Command,
+        arg: Option<&clap::Arg>,
+        value: &OsStr,
+    ) -> Result<Algorithm, clap::Error> {
+        if let Some(algo) = value.to_str().and_then(Algorithm::from_name) {
+            return Ok(algo);
         }
-    });
-    PossibleValuesParser::new(values)
-        .map(|name| Algorithm::from_name(&name).expect("possible values are valid algorithm names"))
+        // Not a known name: let clap build its usual "invalid value" error.
+        Self::canonical_names()
+            .map(|name| Algorithm::from_name(&name).expect("canonical names are valid"))
+            .parse_ref(cmd, arg, value)
+    }
+
+    fn possible_values(&self) -> Option<Box<dyn Iterator<Item = PossibleValue> + '_>> {
+        Some(Box::new(
+            Algorithm::ALL
+                .into_iter()
+                .map(|algo| PossibleValue::new(algo.name())),
+        ))
+    }
 }
 
 /// One FILE HASH pair from the command line.
