@@ -1,0 +1,71 @@
+name: Check release
+
+# Installs a published release the way the README describes and runs it on each
+# platform. Start it by hand after publishing a release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, such as v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag }}
+  BASE: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+  ABC_SHA256: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+  EMPTY_SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  install:
+    name: install (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Install with the shell installer
+        if: runner.os != 'Windows'
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf "$BASE/hashcheck-installer.sh" -o hashcheck-installer.sh
+          gh release verify-asset "$TAG" hashcheck-installer.sh
+          sh hashcheck-installer.sh
+
+      - name: Install with the PowerShell installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -c "irm $env:BASE/hashcheck-installer.ps1 | iex"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run the installed command
+        run: |
+          export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+          command -v hashcheck
+          test "$(hashcheck --version | tr -d '\r')" = "hashcheck ${TAG#v}"
+          printf abc > abc.txt
+          hashcheck abc.txt "SHA-256: $ABC_SHA256"
+          printf abc | hashcheck - "$ABC_SHA256"
+          code=0
+          hashcheck abc.txt "$EMPTY_SHA256" || code=$?
+          test "$code" -eq 1
+
+      - name: Run the static musl build
+        if: runner.os == 'Linux'
+        run: |
+          target="$(uname -m)-unknown-linux-musl"
+          curl --proto '=https' --tlsv1.2 -LsSfO "$BASE/hashcheck-$target.tar.xz"
+          tar -xJf "hashcheck-$target.tar.xz"
+          printf abc > abc.txt
+          "./hashcheck-$target/hashcheck" abc.txt "$ABC_SHA256"
