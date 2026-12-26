@@ -89,7 +89,7 @@ struct AlgoParser;
 
 impl AlgoParser {
     fn canonical_names() -> PossibleValuesParser {
-        PossibleValuesParser::new(Algorithm::ALL.map(Algorithm::name))
+        PossibleValuesParser::new(Algorithm::ALL.iter().map(|algo| algo.name()))
     }
 }
 
@@ -114,7 +114,7 @@ impl TypedValueParser for AlgoParser {
     fn possible_values(&self) -> Option<Box<dyn Iterator<Item = PossibleValue> + '_>> {
         Some(Box::new(
             Algorithm::ALL
-                .into_iter()
+                .iter()
                 .map(|algo| PossibleValue::new(algo.name())),
         ))
     }

@@ -134,7 +134,7 @@ mod tests {
     #[test]
     fn input_larger_than_buffer_with_short_reads_and_interrupts() {
         let data: Vec<u8> = (0..BUF_SIZE * 2 + 123).map(|i| (i % 251) as u8).collect();
-        for algo in Algorithm::ALL {
+        for &algo in Algorithm::ALL {
             let whole = compute(algo, &data[..]).unwrap();
             let choppy = compute(
                 algo,

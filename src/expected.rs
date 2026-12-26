@@ -100,6 +100,7 @@ impl ExpectedDigest {
 
 /// Error returned when an expected hash cannot be parsed.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum ParseError {
     /// The hash is empty or only whitespace.
     #[error("hash is empty")]
@@ -152,9 +153,11 @@ pub enum ParseError {
 }
 
 fn supported_hex_lengths() -> String {
-    Algorithm::AUTO_DETECTED
+    let lengths: Vec<_> = Algorithm::AUTO_DETECTED
+        .iter()
         .map(|algo| format!("{} ({algo})", algo.hex_len()))
-        .join(", ")
+        .collect();
+    lengths.join(", ")
 }
 
 fn check_conflict(forced: Option<Algorithm>, found: Algorithm) -> Result<(), ParseError> {

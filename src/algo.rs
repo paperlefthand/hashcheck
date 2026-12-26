@@ -5,6 +5,7 @@ use std::str::FromStr;
 
 /// A supported hash algorithm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum Algorithm {
     Md5,
     Sha1,
@@ -18,7 +19,7 @@ pub enum Algorithm {
 
 impl Algorithm {
     /// Every supported algorithm, in the order shown to users.
-    pub const ALL: [Algorithm; 8] = [
+    pub const ALL: &'static [Algorithm] = &[
         Algorithm::Md5,
         Algorithm::Sha1,
         Algorithm::Sha224,
@@ -32,7 +33,7 @@ impl Algorithm {
     /// Algorithms that can be inferred from the length of a bare hex digest,
     /// in ascending order of length. SHA-512/224 and SHA-512/256 are never
     /// inferred: their lengths collide with SHA-224 and SHA-256.
-    pub const AUTO_DETECTED: [Algorithm; 6] = [
+    pub const AUTO_DETECTED: &'static [Algorithm] = &[
         Algorithm::Md5,
         Algorithm::Sha1,
         Algorithm::Sha224,
@@ -95,7 +96,8 @@ impl Algorithm {
     /// Infers the algorithm from the number of hex digits of a bare digest.
     pub fn from_hex_len(len: usize) -> Option<Algorithm> {
         Self::AUTO_DETECTED
-            .into_iter()
+            .iter()
+            .copied()
             .find(|algo| algo.hex_len() == len)
     }
 
@@ -114,7 +116,7 @@ impl Algorithm {
             "sha512/256" => "sha512-256",
             name => name,
         };
-        Self::ALL.into_iter().find(|algo| algo.name() == name)
+        Self::ALL.iter().copied().find(|algo| algo.name() == name)
     }
 }
 
@@ -142,7 +144,8 @@ impl FromStr for Algorithm {
 
 /// Comma-separated list of canonical algorithm names.
 pub(crate) fn supported_names() -> String {
-    Algorithm::ALL.map(Algorithm::name).join(", ")
+    let names: Vec<_> = Algorithm::ALL.iter().map(|algo| algo.name()).collect();
+    names.join(", ")
 }
 
 #[cfg(test)]
@@ -181,7 +184,7 @@ mod tests {
 
     #[test]
     fn names_round_trip() {
-        for algo in Algorithm::ALL {
+        for &algo in Algorithm::ALL {
             assert_eq!(algo.name().parse::<Algorithm>(), Ok(algo));
             assert_eq!(algo.to_string(), algo.name());
         }
@@ -207,7 +210,7 @@ mod tests {
 
     #[test]
     fn names_accept_a_hyphen_after_sha() {
-        for algo in Algorithm::ALL {
+        for &algo in Algorithm::ALL {
             // The display names are the usual spellings: SHA-256, SHA-512/256.
             assert_eq!(Algorithm::from_name(algo.display_name()), Some(algo));
         }
@@ -252,7 +255,11 @@ mod tests {
 
     #[test]
     fn weak_algorithms() {
-        let weak: Vec<_> = Algorithm::ALL.into_iter().filter(|a| a.is_weak()).collect();
+        let weak: Vec<_> = Algorithm::ALL
+            .iter()
+            .copied()
+            .filter(|a| a.is_weak())
+            .collect();
         assert_eq!(weak, [Algorithm::Md5, Algorithm::Sha1]);
     }
 }
