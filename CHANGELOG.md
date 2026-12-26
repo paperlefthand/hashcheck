@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `checkhash <FILE> <HASH> [<FILE> <HASH>...]` verifies files against hashes
+- `hashcheck <FILE> <HASH> [<FILE> <HASH>...]` verifies files against hashes
   copied from a web page.
 - MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224 and
   SHA-512/256.
@@ -27,4 +27,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prebuilt binaries for Linux, macOS and Windows on GitHub Releases, with
   shell and PowerShell installers and artifact attestations.
 
-[Unreleased]: https://github.com/paperlefthand/checkhash/commits/main
+[Unreleased]: https://github.com/paperlefthand/hashcheck/commits/main

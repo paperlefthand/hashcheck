@@ -1,19 +1,19 @@
-# checkhash
+# hashcheck
 
 [English](README.md)
 
 ダウンロードしたファイルを、Web ページからコピーしたハッシュでそのまま検証します。
 
 ```text
-$ checkhash ubuntu-24.04.iso <ダウンロードページからコピーしたハッシュ>
+$ hashcheck ubuntu-24.04.iso <ダウンロードページからコピーしたハッシュ>
 OK      ubuntu-24.04.iso (sha256)
 ```
 
-ファイル名とハッシュを、この順に渡します。checkhash がアルゴリズムを判定してファイルのハッシュを計算し、一致するかどうかを表示します。
+ファイル名とハッシュを、この順に渡します。hashcheck がアルゴリズムを判定してファイルのハッシュを計算し、一致するかどうかを表示します。
 
 ## なぜ作ったか
 
-`sha256sum -c` などのコマンドは、チェックサムの「行」（`HASH  FILE`）を入力に取ります。そのため、ダウンロードページからコピーしたハッシュを検証するには、まずその形の行を作り、さらに合った `*sum` コマンドを選ぶ必要があります。checkhash は、ファイルとハッシュをそのまま受け取ります。
+`sha256sum -c` などのコマンドは、チェックサムの「行」（`HASH  FILE`）を入力に取ります。そのため、ダウンロードページからコピーしたハッシュを検証するには、まずその形の行を作り、さらに合った `*sum` コマンドを選ぶ必要があります。hashcheck は、ファイルとハッシュをそのまま受け取ります。
 
 - アルゴリズムはハッシュから判定します。MD5、SHA-1、SHA-224、SHA-256、SHA-384、SHA-512 は桁数で、それ以外は接頭辞で判定します。
 - ハッシュは、裸の 16 進、`sha256:<hex>`、HTML や npm で使われる [Subresource Integrity](https://www.w3.org/TR/SRI/) の形式（`sha256-<base64>`）で受け付けます。
@@ -25,35 +25,41 @@ OK      ubuntu-24.04.iso (sha256)
 Cargo を使う場合:
 
 ```sh
-cargo install checkhash
+cargo install hashcheck
 ```
 
 最新リリースのインストーラースクリプトを使う場合:
 
 ```sh
 # Linux / macOS
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/paperlefthand/checkhash/releases/latest/download/checkhash-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/paperlefthand/hashcheck/releases/latest/download/hashcheck-installer.sh | sh
 ```
 
 ```powershell
 # Windows
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/paperlefthand/checkhash/releases/latest/download/checkhash-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/paperlefthand/hashcheck/releases/latest/download/hashcheck-installer.ps1 | iex"
 ```
 
-[GitHub Releases](https://github.com/paperlefthand/checkhash/releases) から、使っている環境向けのアーカイブをダウンロードすることもできます。バイナリは、Linux の x86_64 と aarch64（glibc 版と静的リンクの musl 版）、macOS の x86_64 と aarch64、Windows の x86_64 向けに用意しています。
+[GitHub Releases](https://github.com/paperlefthand/hashcheck/releases) から、使っている環境向けのアーカイブをダウンロードすることもできます。バイナリは、Linux の x86_64 と aarch64（glibc 版と静的リンクの musl 版）、macOS の x86_64 と aarch64、Windows の x86_64 向けに用意しています。
+
+インストールされるコマンドは `hashcheck` だけです。短い名前で使いたい場合は、シェルの設定ファイルにエイリアスを追加してください。
+
+```sh
+alias hc=hashcheck
+```
 
 ### リリースの検証
 
 各アーカイブには `.sha256` ファイルが付いています。また、すべてのリリース成果物に [GitHub の artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) が付いています。アーカイブがこのリポジトリのリリース用ワークフローでビルドされたことは、次のコマンドで確かめられます。
 
 ```sh
-gh attestation verify checkhash-x86_64-unknown-linux-gnu.tar.xz --repo paperlefthand/checkhash
+gh attestation verify hashcheck-x86_64-unknown-linux-gnu.tar.xz --repo paperlefthand/hashcheck
 ```
 
 ## 使い方
 
 ```text
-checkhash [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]
+hashcheck [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]
 
 Options:
   -a, --algo <ALGO>  裸の 16 進に使うアルゴリズム（既定: 桁数から判定）
@@ -68,14 +74,14 @@ Options:
 
 ```console
 $ printf abc > abc.txt
-$ checkhash abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+$ hashcheck abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 OK      abc.txt (sha256)
 ```
 
 一致しないときは、両方のハッシュを表示します。
 
 ```console
-$ checkhash abc.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+$ hashcheck abc.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 FAILED  abc.txt (sha256)
   expected: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
   actual:   ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
@@ -92,9 +98,9 @@ $ echo $?
 | SRI | `sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=` |
 
 ```console
-$ checkhash abc.txt 'SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD'
+$ hashcheck abc.txt 'SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD'
 OK      abc.txt (sha256)
-$ checkhash abc.txt sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
+$ hashcheck abc.txt sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
 OK      abc.txt (sha256)
 ```
 
@@ -112,9 +118,9 @@ OK      abc.txt (sha256)
 SHA-512/224 と SHA-512/256 は、SHA-224・SHA-256 と桁数が同じです。そのため、`-a` か接頭辞で指定したときだけ使います。
 
 ```console
-$ checkhash -a sha512-256 abc.txt 53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
+$ hashcheck -a sha512-256 abc.txt 53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
 OK      abc.txt (sha512-256)
-$ checkhash abc.txt sha512-256:53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
+$ hashcheck abc.txt sha512-256:53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
 OK      abc.txt (sha512-256)
 ```
 
@@ -126,7 +132,7 @@ FILE と HASH の組を続けて渡します。途中で不一致があっても
 
 ```console
 $ printf '' > empty.txt
-$ checkhash abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+$ hashcheck abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 OK      abc.txt (sha256)
 OK      empty.txt (sha256)
 ```
@@ -134,7 +140,7 @@ OK      empty.txt (sha256)
 `-q` を付けると、問題があったものだけを表示します。
 
 ```console
-$ checkhash -q abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+$ hashcheck -q abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ```
 
 ### 標準入力
@@ -142,19 +148,19 @@ $ checkhash -q abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f
 FILE に `-` を渡すと、標準入力から読みます。たとえば、ダウンロードしながら検証できます。
 
 ```console
-$ printf abc | checkhash - ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+$ printf abc | hashcheck - ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 OK      - (sha256)
 ```
 
 ### MD5 と SHA-1
 
-MD5 と SHA-1 のハッシュも検証します。ただし、これらで分かるのは偶然の破損だけで、意図的な改ざんは見抜けません。そのため、checkhash は警告を出します。`--no-warn` を付けると、警告を出しません。
+MD5 と SHA-1 のハッシュも検証します。ただし、これらで分かるのは偶然の破損だけで、意図的な改ざんは見抜けません。そのため、hashcheck は警告を出します。`--no-warn` を付けると、警告を出しません。
 
 ```console
-$ checkhash abc.txt 900150983cd24fb0d6963f7d28e17f72
+$ hashcheck abc.txt 900150983cd24fb0d6963f7d28e17f72
 warning: MD5 is not collision-resistant; it detects corruption but not tampering
 OK      abc.txt (md5)
-$ checkhash --no-warn abc.txt 900150983cd24fb0d6963f7d28e17f72
+$ hashcheck --no-warn abc.txt 900150983cd24fb0d6963f7d28e17f72
 OK      abc.txt (md5)
 ```
 
@@ -163,8 +169,8 @@ OK      abc.txt (md5)
 順番は常に FILE、HASH です。逆になっているように見えるときは、推測で処理せずに、そのことを知らせます。
 
 ```console
-$ checkhash ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad abc.txt
-error: arguments look reversed. did you mean: checkhash abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad?
+$ hashcheck ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad abc.txt
+error: arguments look reversed. did you mean: hashcheck abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad?
 ```
 
 ### 出力と終了コード
@@ -177,7 +183,7 @@ error: arguments look reversed. did you mean: checkhash abc.txt ba7816bf8f01cfea
 | 1 | 一致しないファイルが 1 つ以上あった。 |
 | 2 | 引数が正しくない、または読めないファイルがあった。 |
 
-パースできない HASH が 1 つでもあると、checkhash はそのすべてを報告し、ファイルを 1 つも読まずに終了コード 2 で終わります。
+パースできない HASH が 1 つでもあると、hashcheck はそのすべてを報告し、ファイルを 1 つも読まずに終了コード 2 で終わります。
 
 ## 対応していないもの
 

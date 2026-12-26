@@ -1,4 +1,4 @@
-//! Integration tests for the `checkhash` binary.
+//! Integration tests for the `hashcheck` binary.
 
 use std::fs;
 use std::path::Path;
@@ -26,8 +26,8 @@ fn fixture() -> TempDir {
 }
 
 /// The binary, run inside `dir` with color settings cleared.
-fn checkhash(dir: &Path) -> Command {
-    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("checkhash"));
+fn hashcheck(dir: &Path) -> Command {
+    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("hashcheck"));
     cmd.current_dir(dir)
         .env_remove("NO_COLOR")
         .env_remove("CLICOLOR")
@@ -40,7 +40,7 @@ fn checkhash(dir: &Path) -> Command {
 #[test]
 fn match_exits_0() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", ABC_SHA256])
         .assert()
         .code(0)
@@ -51,7 +51,7 @@ fn match_exits_0() {
 #[test]
 fn mismatch_exits_1() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["empty.txt", ABC_SHA256])
         .assert()
         .code(1)
@@ -64,7 +64,7 @@ fn mismatch_exits_1() {
 #[test]
 fn missing_file_exits_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["missing.txt", ABC_SHA256])
         .assert()
         .code(2)
@@ -76,7 +76,7 @@ fn missing_file_exits_2() {
 fn directory_exits_2() {
     let dir = fixture();
     fs::create_dir(dir.path().join("sub")).unwrap();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["sub", ABC_SHA256])
         .assert()
         .code(2)
@@ -100,7 +100,7 @@ fn accepted_hash_forms() {
         ABC_SRI_SHA256.trim_end_matches('=').to_owned(),
     ];
     for hash in forms {
-        checkhash(dir.path())
+        hashcheck(dir.path())
             .args(["abc.txt", &hash])
             .assert()
             .code(0)
@@ -111,7 +111,7 @@ fn accepted_hash_forms() {
         ABC_SRI_SHA512,
         ABC_SRI_SHA512.trim_end_matches('='),
     ] {
-        checkhash(dir.path())
+        hashcheck(dir.path())
             .args(["abc.txt", hash])
             .assert()
             .code(0)
@@ -122,7 +122,7 @@ fn accepted_hash_forms() {
 #[test]
 fn sri_expected_is_shown_as_hex() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["empty.txt", ABC_SRI_SHA256])
         .assert()
         .code(1)
@@ -132,7 +132,7 @@ fn sri_expected_is_shown_as_hex() {
 #[test]
 fn invalid_hash_exits_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", "zz"])
         .assert()
         .code(2)
@@ -140,7 +140,7 @@ fn invalid_hash_exits_2() {
         .stderr(contains(
             "error: abc.txt: invalid hash \"zz\": not a valid hash",
         ));
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", &ABC_SHA256[1..]])
         .assert()
         .code(2)
@@ -152,7 +152,7 @@ fn invalid_hash_exits_2() {
 #[test]
 fn algo_length_mismatch_exits_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["-a", "sha512", "abc.txt", ABC_SHA256])
         .assert()
         .code(2)
@@ -163,7 +163,7 @@ fn algo_length_mismatch_exits_2() {
 #[test]
 fn algo_conflicting_with_prefix_exits_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args([
             "-a",
             "sha512-256",
@@ -174,7 +174,7 @@ fn algo_conflicting_with_prefix_exits_2() {
         .code(2)
         .stdout("")
         .stderr(contains("--algo sha512-256 conflicts with the sha256 hash"));
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["--algo", "sha384", "abc.txt", ABC_SRI_SHA256])
         .assert()
         .code(2)
@@ -184,7 +184,7 @@ fn algo_conflicting_with_prefix_exits_2() {
 #[test]
 fn algo_agreeing_with_prefix_is_fine() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["-a", "sha256", "abc.txt", &format!("sha256:{ABC_SHA256}")])
         .assert()
         .code(0);
@@ -193,17 +193,17 @@ fn algo_agreeing_with_prefix_is_fine() {
 #[test]
 fn sha512_256_is_used_only_when_requested() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["-a", "sha512-256", "abc.txt", ABC_SHA512_256])
         .assert()
         .code(0)
         .stdout("OK      abc.txt (sha512-256)\n");
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", ABC_SHA512_256])
         .assert()
         .code(1)
         .stdout(contains("FAILED  abc.txt (sha256)"));
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", &format!("sha512/256:{ABC_SHA512_256}")])
         .assert()
         .code(0)
@@ -214,7 +214,7 @@ fn sha512_256_is_used_only_when_requested() {
 fn algo_value_ignores_case_and_accepts_slash() {
     let dir = fixture();
     for algo in ["SHA512-256", "sha512/256", "Sha512/256"] {
-        checkhash(dir.path())
+        hashcheck(dir.path())
             .args(["-a", algo, "abc.txt", ABC_SHA512_256])
             .assert()
             .code(0);
@@ -224,7 +224,7 @@ fn algo_value_ignores_case_and_accepts_slash() {
 #[test]
 fn unknown_algo_value_exits_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["-a", "sha3", "abc.txt", ABC_SHA256])
         .assert()
         .code(2)
@@ -237,7 +237,7 @@ fn unknown_algo_value_exits_2() {
 #[test]
 fn mixed_results_are_all_reported_then_exit_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args([
             "abc.txt",
             ABC_SHA256,
@@ -261,7 +261,7 @@ fn mixed_results_are_all_reported_then_exit_2() {
 #[test]
 fn match_and_mismatch_exit_1() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["empty.txt", ABC_SHA256, "abc.txt", ABC_SHA256])
         .assert()
         .code(1)
@@ -271,7 +271,7 @@ fn match_and_mismatch_exit_1() {
 #[test]
 fn all_matching_pairs_exit_0() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", ABC_SHA256, "empty.txt", EMPTY_SHA256])
         .assert()
         .code(0)
@@ -281,7 +281,7 @@ fn all_matching_pairs_exit_0() {
 #[test]
 fn invalid_hash_stops_before_reading_any_file() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args([
             "abc.txt",
             ABC_SHA256,
@@ -307,7 +307,7 @@ fn invalid_hash_stops_before_reading_any_file() {
 #[test]
 fn odd_number_of_arguments_exits_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", ABC_SHA256, "empty.txt"])
         .assert()
         .code(2)
@@ -318,13 +318,13 @@ fn odd_number_of_arguments_exits_2() {
 #[test]
 fn no_arguments_exits_2() {
     let dir = fixture();
-    checkhash(dir.path()).assert().code(2).stdout("");
+    hashcheck(dir.path()).assert().code(2).stdout("");
 }
 
 #[test]
 fn stdin_twice_exits_2() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["-", ABC_SHA256, "-", ABC_SHA256])
         .write_stdin("abc")
         .assert()
@@ -338,20 +338,20 @@ fn stdin_twice_exits_2() {
 #[test]
 fn reversed_arguments_exit_2_with_hint() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args([ABC_SHA256, "abc.txt"])
         .assert()
         .code(2)
         .stdout("")
         .stderr(format!(
-            "error: arguments look reversed. did you mean: checkhash abc.txt {ABC_SHA256}?\n"
+            "error: arguments look reversed. did you mean: hashcheck abc.txt {ABC_SHA256}?\n"
         ));
 }
 
 #[test]
 fn reversed_second_pair_is_detected_and_only_it_is_swapped() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args([
             "-a",
             "SHA256",
@@ -364,7 +364,7 @@ fn reversed_second_pair_is_detected_and_only_it_is_swapped() {
         .code(2)
         .stdout("")
         .stderr(contains(format!(
-            "did you mean: checkhash -a sha256 abc.txt {ABC_SHA256} empty.txt {ABC_SRI_SHA256}?"
+            "did you mean: hashcheck -a sha256 abc.txt {ABC_SHA256} empty.txt {ABC_SRI_SHA256}?"
         )));
 }
 
@@ -372,12 +372,12 @@ fn reversed_second_pair_is_detected_and_only_it_is_swapped() {
 fn reversed_hint_quotes_arguments_for_the_shell() {
     let dir = fixture();
     fs::write(dir.path().join("my file.txt"), "abc").unwrap();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args([ABC_SHA256, "my file.txt"])
         .assert()
         .code(2)
         .stderr(contains(format!(
-            "did you mean: checkhash 'my file.txt' {ABC_SHA256}?"
+            "did you mean: hashcheck 'my file.txt' {ABC_SHA256}?"
         )));
 }
 
@@ -385,7 +385,7 @@ fn reversed_hint_quotes_arguments_for_the_shell() {
 fn not_reversed_when_the_hash_like_file_exists() {
     let dir = fixture();
     fs::write(dir.path().join(ABC_SHA256), "abc").unwrap();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args([ABC_SHA256, "abc.txt"])
         .assert()
         .code(2)
@@ -397,7 +397,7 @@ fn not_reversed_when_the_hash_like_file_exists() {
 #[test]
 fn md5_warning_is_printed_once() {
     let dir = fixture();
-    let assert = checkhash(dir.path())
+    let assert = hashcheck(dir.path())
         .args(["abc.txt", ABC_MD5, "abc.txt", &format!("md5:{ABC_MD5}")])
         .assert()
         .code(0);
@@ -411,7 +411,7 @@ fn md5_warning_is_printed_once() {
 #[test]
 fn each_weak_algorithm_warns_once() {
     let dir = fixture();
-    let assert = checkhash(dir.path())
+    let assert = hashcheck(dir.path())
         .args([
             "abc.txt", ABC_SHA1, "abc.txt", ABC_MD5, "abc.txt", ABC_SHA1, "abc.txt", ABC_SHA256,
         ])
@@ -428,7 +428,7 @@ fn each_weak_algorithm_warns_once() {
 #[test]
 fn no_warn_suppresses_weak_hash_warnings() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["--no-warn", "abc.txt", ABC_MD5, "abc.txt", ABC_SHA1])
         .assert()
         .code(0)
@@ -440,14 +440,14 @@ fn no_warn_suppresses_weak_hash_warnings() {
 #[test]
 fn quiet_hides_ok_lines_only() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["-q", "abc.txt", ABC_SHA256, "empty.txt", ABC_SHA256])
         .assert()
         .code(1)
         .stdout(format!(
             "FAILED  empty.txt (sha256)\n  expected: {ABC_SHA256}\n  actual:   {EMPTY_SHA256}\n"
         ));
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["--quiet", "abc.txt", ABC_MD5])
         .assert()
         .code(0)
@@ -458,13 +458,13 @@ fn quiet_hides_ok_lines_only() {
 #[test]
 fn stdin_is_read_for_dash() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["-", ABC_SHA256])
         .write_stdin("abc")
         .assert()
         .code(0)
         .stdout("OK      - (sha256)\n");
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", ABC_SHA256, "-", EMPTY_SHA256])
         .write_stdin("")
         .assert()
@@ -474,7 +474,7 @@ fn stdin_is_read_for_dash() {
 #[test]
 fn no_color_when_not_a_terminal() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(["abc.txt", ABC_SHA256, "empty.txt", ABC_MD5])
         .assert()
         .code(1)
@@ -485,13 +485,13 @@ fn no_color_when_not_a_terminal() {
 #[test]
 fn no_color_overrides_forced_color() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .env("CLICOLOR_FORCE", "1")
         .args(["abc.txt", ABC_SHA256])
         .assert()
         .code(0)
         .stdout(contains("\x1b["));
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .env("CLICOLOR_FORCE", "1")
         .env("NO_COLOR", "1")
         .args(["abc.txt", ABC_SHA256])
@@ -503,11 +503,11 @@ fn no_color_overrides_forced_color() {
 #[test]
 fn version_flag() {
     let dir = fixture();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .arg("--version")
         .assert()
         .code(0)
-        .stdout(format!("checkhash {}\n", env!("CARGO_PKG_VERSION")));
+        .stdout(format!("hashcheck {}\n", env!("CARGO_PKG_VERSION")));
 }
 
 #[cfg(target_os = "linux")]
@@ -519,7 +519,7 @@ fn non_utf8_path_is_displayed_lossily() {
     let dir = fixture();
     let name = OsStr::from_bytes(b"caf\xe9.txt");
     fs::write(dir.path().join(name), "abc").unwrap();
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .arg(name)
         .arg(ABC_SHA256)
         .assert()
@@ -581,7 +581,7 @@ fn agrees_with_coreutils() {
         }
     }
 
-    checkhash(dir.path())
+    hashcheck(dir.path())
         .args(&args)
         .assert()
         .code(0)

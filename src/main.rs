@@ -7,10 +7,10 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anstyle::{AnsiColor, Style};
-use checkhash::{Algorithm, ExpectedDigest, compute, to_hex};
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser};
+use hashcheck::{Algorithm, ExpectedDigest, compute, to_hex};
 
 const OK: Style = AnsiColor::Green.on_default().bold();
 const FAILED: Style = AnsiColor::Red.on_default().bold();
@@ -35,10 +35,10 @@ HASH formats:
   Case and surrounding whitespace are ignored.
 
 Examples:
-  checkhash ubuntu.iso 8a5b...c2d1
-  checkhash -q a.tar.gz sha256:1f2e...9a0b b.tar.gz sha512-q3Jk...Zw==
-  curl -sSL https://example.com/tool.tar.gz | checkhash - 8a5b...c2d1
-  checkhash -a sha512-256 data.bin 5304...af23
+  hashcheck ubuntu.iso 8a5b...c2d1
+  hashcheck -q a.tar.gz sha256:1f2e...9a0b b.tar.gz sha512-q3Jk...Zw==
+  curl -sSL https://example.com/tool.tar.gz | hashcheck - 8a5b...c2d1
+  hashcheck -a sha512-256 data.bin 5304...af23
 
 Exit status:
   0  every file matched
@@ -53,7 +53,7 @@ Exit status:
 #[derive(Parser)]
 #[command(
     version,
-    override_usage = "checkhash [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]",
+    override_usage = "hashcheck [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]",
     after_long_help = AFTER_LONG_HELP
 )]
 struct Cli {
@@ -218,7 +218,7 @@ fn parse_hashes(pairs: &[Pair], algo: Option<Algorithm>) -> Option<Vec<ExpectedD
             Err(err) => {
                 let err = match err {
                     // The library does not know about the --algo flag.
-                    checkhash::ParseError::AlgorithmConflict { forced, found } => {
+                    hashcheck::ParseError::AlgorithmConflict { forced, found } => {
                         format!("--algo {forced} conflicts with the {found} hash")
                     }
                     err => err.to_string(),
@@ -272,7 +272,7 @@ fn describe_io_error(err: &io::Error) -> String {
 
 /// The command line with reversed pairs swapped, for the hint.
 fn corrected_command(cli: &Cli, pairs: &[Pair]) -> String {
-    let mut words = vec!["checkhash".to_owned()];
+    let mut words = vec!["hashcheck".to_owned()];
     if let Some(algo) = cli.algo {
         words.push("-a".to_owned());
         words.push(algo.name().to_owned());

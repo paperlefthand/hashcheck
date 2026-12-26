@@ -1,22 +1,22 @@
-# checkhash
+# hashcheck
 
 [日本語](README.ja.md)
 
 Verify a downloaded file against a hash copied from a web page.
 
 ```text
-$ checkhash ubuntu-24.04.iso <hash copied from the download page>
+$ hashcheck ubuntu-24.04.iso <hash copied from the download page>
 OK      ubuntu-24.04.iso (sha256)
 ```
 
-Paste the file name and the hash in that order. checkhash works out the
+Paste the file name and the hash in that order. hashcheck works out the
 algorithm, hashes the file, and tells you whether they match.
 
 ## Why
 
 `sha256sum -c` and its relatives read checksum *lines* (`HASH  FILE`), so a
 hash copied from a download page has to be turned into such a line first, and
-you have to pick the right `*sum` command for it. checkhash takes the file and
+you have to pick the right `*sum` command for it. hashcheck takes the file and
 the hash directly:
 
 - The algorithm is detected from the hash: MD5, SHA-1, SHA-224, SHA-256,
@@ -34,25 +34,32 @@ the hash directly:
 With Cargo:
 
 ```sh
-cargo install checkhash
+cargo install hashcheck
 ```
 
 With the installer scripts from the latest release:
 
 ```sh
 # Linux and macOS
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/paperlefthand/checkhash/releases/latest/download/checkhash-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/paperlefthand/hashcheck/releases/latest/download/hashcheck-installer.sh | sh
 ```
 
 ```powershell
 # Windows
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/paperlefthand/checkhash/releases/latest/download/checkhash-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/paperlefthand/hashcheck/releases/latest/download/hashcheck-installer.ps1 | iex"
 ```
 
 Or download an archive for your platform from
-[GitHub Releases](https://github.com/paperlefthand/checkhash/releases).
+[GitHub Releases](https://github.com/paperlefthand/hashcheck/releases).
 Binaries are built for x86_64 and aarch64 Linux (glibc and static musl),
 x86_64 and aarch64 macOS, and x86_64 Windows.
+
+The only command installed is `hashcheck`. For a shorter name, add an alias to
+your shell's startup file:
+
+```sh
+alias hc=hashcheck
+```
 
 ### Verifying the release
 
@@ -61,13 +68,13 @@ Each archive comes with a `.sha256` file, and every release artifact has a
 To check that an archive was built by this repository's release workflow:
 
 ```sh
-gh attestation verify checkhash-x86_64-unknown-linux-gnu.tar.xz --repo paperlefthand/checkhash
+gh attestation verify hashcheck-x86_64-unknown-linux-gnu.tar.xz --repo paperlefthand/hashcheck
 ```
 
 ## Usage
 
 ```text
-checkhash [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]
+hashcheck [OPTIONS] <FILE> <HASH> [<FILE> <HASH>...]
 
 Options:
   -a, --algo <ALGO>  Algorithm for bare hex hashes [default: detected from the length]
@@ -82,14 +89,14 @@ The examples below use a file containing `abc`:
 
 ```console
 $ printf abc > abc.txt
-$ checkhash abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+$ hashcheck abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 OK      abc.txt (sha256)
 ```
 
 A mismatch shows both hashes:
 
 ```console
-$ checkhash abc.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+$ hashcheck abc.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 FAILED  abc.txt (sha256)
   expected: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
   actual:   ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
@@ -106,9 +113,9 @@ $ echo $?
 | SRI | `sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=` |
 
 ```console
-$ checkhash abc.txt 'SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD'
+$ hashcheck abc.txt 'SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD'
 OK      abc.txt (sha256)
-$ checkhash abc.txt sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
+$ hashcheck abc.txt sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=
 OK      abc.txt (sha256)
 ```
 
@@ -127,9 +134,9 @@ SHA-512/224 and SHA-512/256 have the same lengths as SHA-224 and SHA-256, so
 they are used only when you ask for them, with `-a` or a prefix:
 
 ```console
-$ checkhash -a sha512-256 abc.txt 53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
+$ hashcheck -a sha512-256 abc.txt 53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
 OK      abc.txt (sha512-256)
-$ checkhash abc.txt sha512-256:53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
+$ hashcheck abc.txt sha512-256:53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23
 OK      abc.txt (sha512-256)
 ```
 
@@ -142,7 +149,7 @@ Give more FILE HASH pairs. Every pair is checked, even after a mismatch:
 
 ```console
 $ printf '' > empty.txt
-$ checkhash abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+$ hashcheck abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 OK      abc.txt (sha256)
 OK      empty.txt (sha256)
 ```
@@ -150,7 +157,7 @@ OK      empty.txt (sha256)
 `-q` prints only the problems:
 
 ```console
-$ checkhash -q abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+$ hashcheck -q abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad empty.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ```
 
 ### Standard input
@@ -159,32 +166,32 @@ Use `-` as FILE to read standard input, for example to check a download as it
 arrives:
 
 ```console
-$ printf abc | checkhash - ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+$ printf abc | hashcheck - ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 OK      - (sha256)
 ```
 
 ### MD5 and SHA-1
 
 MD5 and SHA-1 hashes are still checked, but they can only detect accidental
-corruption, not deliberate tampering, so checkhash warns about them.
+corruption, not deliberate tampering, so hashcheck warns about them.
 `--no-warn` turns the warning off.
 
 ```console
-$ checkhash abc.txt 900150983cd24fb0d6963f7d28e17f72
+$ hashcheck abc.txt 900150983cd24fb0d6963f7d28e17f72
 warning: MD5 is not collision-resistant; it detects corruption but not tampering
 OK      abc.txt (md5)
-$ checkhash --no-warn abc.txt 900150983cd24fb0d6963f7d28e17f72
+$ hashcheck --no-warn abc.txt 900150983cd24fb0d6963f7d28e17f72
 OK      abc.txt (md5)
 ```
 
 ### Arguments in the wrong order
 
-The order is always FILE, then HASH. If they look swapped, checkhash says so
+The order is always FILE, then HASH. If they look swapped, hashcheck says so
 instead of guessing:
 
 ```console
-$ checkhash ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad abc.txt
-error: arguments look reversed. did you mean: checkhash abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad?
+$ hashcheck ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad abc.txt
+error: arguments look reversed. did you mean: hashcheck abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad?
 ```
 
 ### Output and exit status
@@ -198,7 +205,7 @@ Colors are used only on a terminal, and `NO_COLOR` turns them off.
 | 1 | At least one file did not match. |
 | 2 | The arguments were invalid, or a file could not be read. |
 
-If any HASH cannot be parsed, checkhash reports every invalid one and exits
+If any HASH cannot be parsed, hashcheck reports every invalid one and exits
 with 2 without reading any file.
 
 ## Not supported

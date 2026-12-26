@@ -1,6 +1,6 @@
 //! Verify files against expected hash values.
 //!
-//! The command-line tool `checkhash` is built on this library:
+//! The command-line tool `hashcheck` is built on this library:
 //! [`ExpectedDigest::parse`] turns a hash string (bare hex, `<algo>:<hex>`, or
 //! SRI) into an algorithm and digest bytes, and [`compute`] hashes a reader
 //! with that algorithm.

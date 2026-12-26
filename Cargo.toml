@@ -1,11 +1,11 @@
 [package]
-name = "checkhash"
+name = "hashcheck"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-description = "Verify a file against a hash copied from a web page: checkhash <FILE> <HASH>"
+description = "Verify a file against a hash copied from a web page: hashcheck <FILE> <HASH>"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/paperlefthand/checkhash"
+repository = "https://github.com/paperlefthand/hashcheck"
 keywords = ["checksum", "hash", "sha256", "verify", "cli"]
 categories = ["command-line-utilities", "cryptography"]
 include = ["/src", "/Cargo.toml", "/Cargo.lock", "/LICENSE-*", "/README*.md", "/CHANGELOG.md"]
