@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/advisories.yml':
         - 'actions/checkout@v7.0.1'
         - 'embarkstudios/cargo-deny-action@v2.1.5'
+    '.github/workflows/check-release.yml': []
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'dtolnay/rust-toolchain@v1'
